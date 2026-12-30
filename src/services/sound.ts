@@ -1,4 +1,4 @@
-export type SoundPreset = 'kalimba' | 'harp' | 'typewriter' | 'zen' | 'celesta' | 'silent';
+export type SoundPreset = 'kalimba' | 'harp' | 'typewriter' | 'zen' | 'celesta' | 'jingle' | 'silent';
 
 class CozySoundService {
   private ctx: AudioContext | null = null;
@@ -118,6 +118,21 @@ class CozySoundService {
           osc.stop(t + 0.36);
           break;
         }
+        case 'jingle': {
+          // hover: іскристі дзвіночки
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1567.98, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.06, t + 0.01);
+          gain.gain.linearRampToValueAtTime(0.0001, t + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.15);
+          break;
+        }
         case 'celesta':
         default: {
           const osc = ctx.createOscillator();
@@ -178,6 +193,16 @@ class CozySoundService {
         case 'zen': {
           playTone(330, 0, 0.55, 0.1, 'sine');
           playTone(660, 0.02, 0.45, 0.05, 'sine');
+          break;
+        }
+        case 'jingle': {
+          // мотив Jingle Bells: E-E-E·E-G-C·E
+          playTone(659.25, 0, 0.16, 0.08, 'sine');
+          playTone(659.25, 0.14, 0.16, 0.08, 'sine');
+          playTone(659.25, 0.28, 0.24, 0.08, 'sine');
+          playTone(783.99, 0.2, 0.14, 0.06, 'sine');
+          playTone(523.25, 0.4, 0.3, 0.06, 'sine');
+          playTone(659.25, 0.62, 0.36, 0.06, 'sine');
           break;
         }
         case 'celesta':

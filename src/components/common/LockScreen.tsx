@@ -10,15 +10,21 @@ import {
 } from '../../services/passwordService';
 import RecoveryCodeCard from './RecoveryCodeCard';
 import { cozySound } from '../../services/sound';
+// 🎄 святковий шар (ізольований модуль)
+import FestiveLayer from '../../services/festive/FestiveLayer';
+import SparkleGlyph from '../../services/festive/SparkleGlyph';
+import { useFestiveActive } from '../../services/festive/festiveMode';
 
 interface LockScreenProps {
   lang: Lang;
+  nickname: string;
   onUnlocked: () => void;
 }
 
-export default function LockScreen({ lang, onUnlocked }: LockScreenProps) {
+export default function LockScreen({ lang, nickname, onUnlocked }: LockScreenProps) {
   const s = t[lang].lock;
   const r = t[lang].recovery;
+  const festive = useFestiveActive();
   const [value, setValue] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -106,8 +112,34 @@ export default function LockScreen({ lang, onUnlocked }: LockScreenProps) {
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="flex h-screen w-screen overflow-hidden items-center justify-center bg-cozy-bg dark:bg-night-bg text-cozy-text dark:text-night-text"
+      className="relative flex h-screen w-screen overflow-hidden items-center justify-center bg-cozy-bg dark:bg-night-bg text-cozy-text dark:text-night-text"
     >
+      {/* 🎄 За вікном заметіль: густіший сніг + силует ялинок + привітання */}
+      {festive && (
+        <>
+          <svg
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 w-full h-28 pointer-events-none opacity-30"
+            viewBox="0 0 900 90"
+            preserveAspectRatio="xMidYMax slice"
+          >
+            <g fill="rgb(var(--f-green))">
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(70,60) scale(0.85)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(180,66) scale(0.6)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(310,58) scale(1)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(450,68) scale(0.55)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(560,60) scale(0.9)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(700,66) scale(0.65)" />
+              <path d="M0,-70 L18,-34 L9,-34 L26,-8 L14,-8 L34,26 L-34,26 L-14,-8 L-26,-8 L-9,-34 L-18,-34 Z" transform="translate(830,58) scale(0.95)" />
+            </g>
+          </svg>
+          <div className="absolute top-7 left-0 right-0 text-center font-serif text-sm italic text-cozy-muted dark:text-night-muted pointer-events-none select-none">
+            {lang === 'uk' ? `Зі святом, ${nickname}! ❄` : `Season's greetings, ${nickname}! ❄`}
+          </div>
+          <FestiveLayer heavy />
+        </>
+      )}
+
       {/* Аркуш: з'їжджає cozyPopIn, з'їжджає назад — розчин (лише картка, фон solid) */}
       <div
         className={`relative w-full max-w-sm rounded-2xl border border-cozy-border dark:border-night-border bg-cozy-card dark:bg-night-card shadow-lg px-8 pt-10 pb-8 transition-all duration-200 ease-out ${
@@ -117,12 +149,10 @@ export default function LockScreen({ lang, onUnlocked }: LockScreenProps) {
         }`}
       >
         {/* Washi tape */}
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 h-6 w-24 rounded-sm bg-cozy-accent/25 dark:bg-night-accent/25" />
+        <div className="lock-tape absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 h-6 w-24 rounded-sm bg-cozy-accent/25 dark:bg-night-accent/25" />
 
         <div className="flex flex-col items-center text-center">
-          <span className="star-glyph text-[40px] leading-none text-cozy-accent dark:text-night-accent select-none">
-            ✦
-          </span>
+          <SparkleGlyph className="star-glyph text-[40px] leading-none text-cozy-accent dark:text-night-accent select-none" />
 
           {mode === 'saved' ? (
             <div className="w-full">

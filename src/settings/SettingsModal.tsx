@@ -13,6 +13,9 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import { Lang, t } from '../services/i18n';
 import { SoundPreset, cozySound } from '../services/sound';
+// 🎄 святковий перемикач (ізольований модуль)
+import { useFestivePref, useFestiveActive, cycleFestivePref } from '../services/festive/festiveMode';
+import SparkleGlyph from '../services/festive/SparkleGlyph';
 import { VaultConfig } from '../services/dbService';
 import { detectLocalServer, ServerStatusResult, classifyNetworkType } from '../services/ai/aiService';
 import {
@@ -100,6 +103,10 @@ export default function SettingsModal({
   autoUpdate,
   onAutoUpdateChange,
 }: SettingsModalProps) {
+  // 🎄 стан святкового режиму (хуки — до будь-яких early-return)
+  const festive = useFestiveActive();
+  const festivePref = useFestivePref();
+
   // Стан розгортання підказки про приватність сховища (має бути ВСЕРЕДИНІ компонента!)
   const [showVaultSecurity, setShowVaultSecurity] = useState(false);
   // Справжня версія збірки (та сама, з якою будується updater), а не заглушка в словнику
@@ -551,7 +558,7 @@ export default function SettingsModal({
                   {lang === 'uk' ? 'Символ оцінки дня:' : 'Rating symbol:'}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  {['☕', '⭐', '❤️', '🌿', '🕯️', '✨'].map((sym) => (
+                  {['☕', '⭐', '❤️', '🌿', '🕯️', '✨', ...(festive ? ['🎁', '🔔'] : [])].map((sym) => (
                     <button
                       key={sym}
                       type="button"
@@ -599,6 +606,7 @@ export default function SettingsModal({
                 <option value="typewriter">📠 {lang === 'uk' ? 'Вінтажна друкарка (клік)' : 'Vintage Typewriter (Click)'}</option>
                 <option value="zen">🔔 {lang === 'uk' ? 'Тихий дзен-дзвін' : 'Zen Bell'}</option>
                 <option value="celesta">✨ {lang === 'uk' ? 'Кришталева челеста' : 'Crystal Celesta'}</option>
+                <option value="jingle">🎄 {lang === 'uk' ? 'Новорічні дзвіночки' : 'Holiday Jingle (Bells)'}</option>
                 <option value="silent">🔇 {lang === 'uk' ? 'Без звуку (тиша)' : 'Silent'}</option>
               </select>
             </div>
@@ -1161,7 +1169,21 @@ export default function SettingsModal({
                 title={t[lang].onboarding.devHookTip}
                 className="w-4 h-4 flex items-center justify-center rounded border border-cozy-border/60 dark:border-night-border/60 text-cozy-accent dark:text-night-accent hover:scale-125 transition-transform"
               >
-                <span className="star-glyph text-[9px] leading-none">✦</span>
+                <SparkleGlyph className="star-glyph text-[9px] leading-none" />
+              </button>
+              {/* 🎄 dev-хук: cycle святкового режиму auto → on → off */}
+              <button
+                onClick={cycleFestivePref}
+                title={
+                  lang === 'uk'
+                    ? `Святковий режим: ${
+                        festivePref === 'auto' ? 'авто (грудень–січень)' : festivePref === 'on' ? 'увімкнено' : 'вимкнено'
+                      } — клік змінює`
+                    : `Holiday mode: ${festivePref} — click to cycle`
+                }
+                className="w-4 h-4 flex items-center justify-center rounded border border-cozy-border/60 dark:border-night-border/60 text-cozy-accent dark:text-night-accent hover:scale-125 transition-transform"
+              >
+                <span className="text-[9px] leading-none">{festive ? '🎄' : '❄'}</span>
               </button>
             </span>
           </div>

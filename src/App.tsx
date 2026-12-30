@@ -30,6 +30,10 @@ import logoLightTransparent from './assets/logo-light-transparent.png';
 import WindowControls from './components/common/WindowControls';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import LockScreen from './components/common/LockScreen';
+import FestiveLayer, { burstFestiveConfetti } from './services/festive/FestiveLayer';
+import SparkleGlyph from './services/festive/SparkleGlyph';
+import { showHolidayGreeting } from './services/festive/greeting';
+import { initFestive, registerStarClick, useFestiveActive } from './services/festive/festiveMode';
 import { appPasswordExists } from './services/passwordService';
 import {
   checkForUpdate, installUpdate, openReleasesPage, softRelaunch,
@@ -149,6 +153,9 @@ export default function App() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorHandle>(null);
 
+  // 🎄 Святковий режим (ізольований модуль festive)
+  const festive = useFestiveActive();
+
   const journal = useJournal(lang, vaultConfig, setIsSaving);
   const notesHook = useNotes(lang, vaultConfig, setIsSaving);
 
@@ -203,6 +210,7 @@ export default function App() {
     dbService.loadSetting<boolean>('autoUpdate', true).then(setAutoUpdate);
     // apiUrl раніше не персистився взагалі (скидався на дефолт при кожному старті) — виправляємо
     dbService.loadSetting<string>('apiUrl', 'http://localhost:1234/v1').then(setApiUrl);
+    initFestive();
   }, []);
 
   // Фаза 6.1.3 — перевірка версії: оновились → показуємо онбординг навіть діючим юзерам.
@@ -243,8 +251,12 @@ export default function App() {
     };
 
     const applyTheme = () => {
-      const activeIsDark =
-        themeMode === 'system' ? mediaQuery.matches : themeMode === 'dark';
+      // 🎄 Festive — окрема світлова тема: поки активна, темний режим перекривається
+      const activeIsDark = festive
+        ? false
+        : themeMode === 'system'
+          ? mediaQuery.matches
+          : themeMode === 'dark';
 
       setIsDark(activeIsDark);
       if (activeIsDark) {
@@ -264,7 +276,7 @@ export default function App() {
 
     mediaQuery.addEventListener('change', listener);
     return () => mediaQuery.removeEventListener('change', listener);
-  }, [themeMode]);
+  }, [themeMode, festive]);
 
   useEffect(() => {
     const handleZoomKeyDown = (e: KeyboardEvent) => {
@@ -411,6 +423,18 @@ export default function App() {
     }
   };
 
+  // 🎄 Пасхалка: 12 кліків по ❄/✦ у футері — привітання бібліотекаря + конфетті-зірки
+  const handleRemarkStarClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (festive) {
+      const r = e.currentTarget.getBoundingClientRect();
+      if (registerStarClick()) {
+        showHolidayGreeting(lang, profile.nickname);
+        burstFestiveConfetti(r.left + r.width / 2, r.top + r.height / 2);
+      }
+    }
+    handleGeneratePageRemark();
+  };
+
   const handleMoveTextToPage = (text: string, targetSheetNum: number) => {
     const targetIdx = targetSheetNum - 1;
 
@@ -499,7 +523,7 @@ export default function App() {
   }
 
   if (lockStatus === 'locked') {
-    return <LockScreen lang={lang} onUnlocked={() => setLockStatus('unlocked')} />;
+    return <LockScreen lang={lang} nickname={profile.nickname} onUnlocked={() => setLockStatus('unlocked')} />;
   }
 
   if (needsOnboarding) {
@@ -864,9 +888,7 @@ export default function App() {
                 }`}
                 title={strings.aiHelper}
               >
-                <span className="star-glyph ai-star sparkle-wiggle text-[30px] leading-none select-none relative -top-[3.3px] flex items-center justify-center font-bold">
-                  ✦
-                </span>
+                <SparkleGlyph className="star-glyph ai-star sparkle-wiggle text-[30px] leading-none select-none relative -top-[3.3px] flex items-center justify-center font-bold" />
                 <span className="font-serif tracking-wide font-semibold text-xs leading-none flex items-center">
                   {isAiOpen ? 'AI' : 'Flins AI'}
                 </span>
@@ -957,13 +979,11 @@ export default function App() {
                       <AiSparkleLoader lang={lang} size="md" />
                     ) : (
                       <button
-                        onClick={handleGeneratePageRemark}
+                        onClick={handleRemarkStarClick}
                         className="group relative w-10 h-10 flex items-center justify-center cursor-pointer text-cozy-accent dark:text-night-accent hover:scale-110 transition-transform"
                         title={strings.updateRemarkHint}
                       >
-                        <span className="star-glyph sparkle-wiggle text-[37px] leading-none select-none font-bold pointer-events-none">
-                          ✦
-                        </span>
+                        <SparkleGlyph className="star-glyph sparkle-wiggle text-[37px] leading-none select-none font-bold pointer-events-none" />
                         <span className="opacity-0 group-hover:opacity-90 transition-opacity font-serif italic text-[10px] text-cozy-muted absolute -top-5 whitespace-nowrap pointer-events-none bg-cozy-surface/90 dark:bg-night-surface/90 px-1.5 py-0.5 rounded shadow-xs border border-cozy-border/40">
                           {strings.pageSummaryHint}
                         </span>
@@ -981,7 +1001,7 @@ export default function App() {
               {aesthetics.showLibrarianRemark && currentLibrarianRemark && (
                 <div className="w-full flex justify-center items-center pt-3.5 px-4 sm:px-8 animate-in fade-in duration-200">
                   <p
-                    onClick={handleGeneratePageRemark}
+                    onClick={handleRemarkStarClick}
                     className="font-serif italic text-xs sm:text-[13px] tracking-wide text-cozy-text/80 dark:text-night-text/80 text-center hover:text-cozy-accent cursor-pointer transition-colors max-w-2xl leading-relaxed"
                     title={strings.updateRemarkHint}
                   >
@@ -1018,6 +1038,9 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      {/* 🎄 Святковий шар снігу/гірлянди — крізь увесь UI, знімається разом із модулем */}
+      <FestiveLayer />
 
       {/* 4. Шторка Flins AI */}
       <div

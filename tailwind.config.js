@@ -8,15 +8,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Світла тема: Теплий льон (Beige Linen)
+        // Світла тема: Теплий льон (Beige Linen). Кольори через CSS-змінні —
+        // «festive»-тема (src/services/festive) переозначує їх одним блоком без правок компонентів.
         cozy: {
-          bg: '#FAF7F2',        // Основний фон (теплий пергамент)
-          surface: '#F4EFEB',   // Сайдбар, панелі меню
-          card: '#FFFFFF',      // Аркуш запису щоденника
-          border: '#E8E1D7',    // М'які спокійні лінії
-          text: '#3C3836',      // Теплий темний еспресо замість чорного
-          muted: '#8C827A',     // Другорядний текст, підказки
-          accent: '#C87D55',    // Затишна тепла теракота
+          bg: 'rgb(var(--c-bg) / <alpha-value>)',
+          surface: 'rgb(var(--c-surface) / <alpha-value>)',
+          card: 'rgb(var(--c-card) / <alpha-value>)',
+          border: 'rgb(var(--c-border) / <alpha-value>)',
+          text: 'rgb(var(--c-text) / <alpha-value>)',
+          muted: 'rgb(var(--c-muted) / <alpha-value>)',
+          accent: 'rgb(var(--c-accent) / <alpha-value>)',
         },
         // Темна тема: Пастельна ніч (Pastel Night)
         night: {

@@ -3,9 +3,20 @@
 @tailwind utilities;
 
 @layer base {
+  /* Базова палітра «світла» — single source of truth; tailwind cozy.* дивиться сюди */
+  :root {
+    --c-bg: 250 247 242;
+    --c-surface: 244 239 235;
+    --c-card: 255 255 255;
+    --c-border: 232 225 215;
+    --c-text: 60 56 54;
+    --c-muted: 140 130 122;
+    --c-accent: 200 125 85;
+  }
+
   html {
-    background-color: #FAF7F2;
-    color: #3C3836;
+    background-color: rgb(var(--c-bg));
+    color: rgb(var(--c-text));
   }
 
   html.dark {
@@ -286,4 +297,58 @@ body.calendar-open .bn-toolbar {
 
 .anim-glow-breath {
   animation: glow-breathing 2s ease-in-out infinite;
+}
+
+/* ═════ 🎄 FESTIVE — ізольований святковий шар (src/services/festive) ═════
+   Тема вмикається класом html.festive. Весь блок можна видалити
+   разом із модулем без сліду для основного коду. */
+html.festive {
+  /* сніжно-ялинково-падубна палітра: білий / зелений / червоний */
+  --c-bg: 243 247 244;
+  --c-surface: 231 240 233;
+  --c-card: 255 255 255;
+  --c-border: 211 226 216;
+  --c-text: 37 61 50;
+  --c-muted: 107 129 114;
+  --c-accent: 178 55 55;
+  --f-green: 47 107 69;
+  --f-gold: 201 162 39;
+}
+
+html.festive .paper-dots {
+  background-image: radial-gradient(rgba(178, 55, 55, 0.16) 1px, transparent 1px);
+}
+
+/* Washi-стрічка → candy cane (і на LockScreen, і на аркуші) */
+html.festive .washi-tape,
+html.festive .lock-tape {
+  background: repeating-linear-gradient(45deg, rgb(var(--f-red)) 0 7px, #ffffff 7px 14px);
+}
+
+/* Гірлянда: лише opacity/transform — композитор, без main-thread paint */
+@keyframes bulbGlow {
+  0%, 100% { opacity: 0.35; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+.fest-bulb {
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 62% 62%;
+  animation: bulbGlow 1.6s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* Засніжені краї вікна */
+.fest-drift {
+  background: radial-gradient(120% 100% at 50% 100%, rgb(255 255 255 / 0.95), transparent 72%);
+}
+
+/* Тост-вітання (пасхалка) */
+.fest-greeting {
+  animation: cozyPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.fest-greeting.out {
+  opacity: 0;
+  transform: translateY(-8px);
 }
