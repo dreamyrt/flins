@@ -124,7 +124,7 @@ export default function App() {
   const [isRemarkLoading, setIsRemarkLoading] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>({
-    nickname: 'dreamyr',
+    nickname: 'Flins',
     emoji: '🎨',
     avatarBg: '#5B8E7D',
   });

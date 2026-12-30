@@ -363,7 +363,7 @@ export default function SettingsModal({
                   value={profile.nickname}
                   onChange={(e) => onProfileChange({ ...profile, nickname: e.target.value })}
                   className="w-full text-xs font-medium bg-cozy-surface dark:bg-night-surface border border-cozy-border dark:border-night-border rounded-lg px-2.5 py-1.5 focus:outline-none"
-                  placeholder="dreamyr"
+                  placeholder="Flins"
                 />
               </div>
             </div>
