@@ -87,11 +87,20 @@ fn db_save_journal_entry(
 }
 
 #[tauri::command]
-fn db_load_journal_entries(
+fn db_load_journal_day_index(
     state: tauri::State<AppState>,
-) -> Result<Vec<(String, String, String, String)>, String> {
+) -> Result<Vec<(String, String)>, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    db.load_all_journal_entries().map_err(|e| e.to_string())
+    db.load_journal_day_index().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn db_load_journal_entry(
+    state: tauri::State<AppState>,
+    date_key: String,
+) -> Result<Option<(String, String)>, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    db.load_journal_entry(&date_key).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -431,7 +440,8 @@ pub fn run() {
             window_toggle_maximize,
             window_close,
             db_save_journal_entry,
-            db_load_journal_entries,
+            db_load_journal_day_index,
+            db_load_journal_entry,
             db_load_recent_journal_entries,
             db_save_note,
             db_delete_note,

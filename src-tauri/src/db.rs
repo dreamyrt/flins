@@ -139,6 +139,18 @@ impl Database {
             conn
         };
 
+        // 9.2 — WAL: debounce-збереження (400 мс) без повного fsync на кожен commit.
+        // synchronous=NORMAL безпечний саме в WAL; backup_once уже робить wal_checkpoint(TRUNCATE).
+        // На екзотичних ФС (мережеві диски) WAL може не працювати — тоді лишаємо delete+FULL.
+        if conn
+            .pragma_update(None, "journal_mode", "WAL")
+            .and_then(|_| conn.pragma_update(None, "synchronous", "NORMAL"))
+            .is_err()
+        {
+            let _ = conn.pragma_update(None, "journal_mode", "DELETE");
+            let _ = conn.pragma_update(None, "synchronous", "FULL");
+        }
+
         // Захист файлу бази: права rw------- (0600) тільки для власника
         #[cfg(unix)]
         {
@@ -189,19 +201,31 @@ impl Database {
         Ok(())
     }
 
-    pub fn load_all_journal_entries(&self) -> Result<Vec<(String, String, String, String)>> {
+    // 9.1 — Індекс днів для календаря/фільтрів: УСІ дні, але БЕЗ pages_json.
+    // metadata_json — маленький JSON (mood/weather/rating), pages_json — тягар на роки.
+    pub fn load_journal_day_index(&self) -> Result<Vec<(String, String)>> {
         let mut stmt = self.conn.prepare(
-            "SELECT date_key, pages_json, metadata_json, COALESCE(remark, '') FROM journal_entries",
+            "SELECT date_key, metadata_json FROM journal_entries ORDER BY date_key DESC",
         )?;
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })?;
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
 
-        let mut entries = Vec::new();
+        let mut days = Vec::new();
         for row in rows {
-            entries.push(row?);
+            days.push(row?);
         }
-        Ok(entries)
+        Ok(days)
+    }
+
+    // 9.1 — Повний запис одного дня (віконне завантаження при навігації)
+    pub fn load_journal_entry(&self, date_key: &str) -> Result<Option<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT pages_json, metadata_json FROM journal_entries WHERE date_key = ?1")?;
+        let mut rows = stmt.query_map(params![date_key], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        match rows.next() {
+            Some(r) => Ok(Some(r?)),
+            None => Ok(None),
+        }
     }
 
     // Отримання записів за останні дні (до вибраної дати) для контексту пам'яті ШІ

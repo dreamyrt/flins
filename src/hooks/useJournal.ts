@@ -22,11 +22,17 @@ export interface DayEntry {
   metadata: DayMetadata;
 }
 
+// 9.1 — у кеші тримаємо лише останні N повних записів; решта днів — легкий індекс метаданих
+const MAX_CACHED_DAYS = 21;
+
 export function useJournal(lang: Lang, vaultConfig?: VaultConfig, onSaveStatusChange?: (saving: boolean) => void) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [entriesMap, setEntriesMap] = useState<Record<string, DayEntry>>({});
+  const [daysMeta, setDaysMeta] = useState<Record<string, DayMetadata>>({});
   const [isLoaded, setIsLoaded] = useState(false);
   const debounceTimerRef = useRef<number | null>(null);
+  const entriesMapRef = useRef(entriesMap);
+  const lruOrderRef = useRef<string[]>([]);
 
   const getDateKey = (date: Date) => {
     const y = date.getFullYear();
@@ -46,13 +52,28 @@ export function useJournal(lang: Lang, vaultConfig?: VaultConfig, onSaveStatusCh
 
   const selectedDateFormatted = formatDate(selectedDate);
   const currentKey = getDateKey(selectedDate);
+  const currentKeyRef = useRef(currentKey);
+  currentKeyRef.current = currentKey;
 
-  // 1. Початкове завантаження з SQLite при старті
   useEffect(() => {
-    dbService.loadJournalEntries().then((loaded) => {
-      setEntriesMap(loaded);
+    entriesMapRef.current = entriesMap;
+  }, [entriesMap]);
+
+  // 1. Початкове завантаження (9.1): легкий індекс усіх днів + повний запис лише поточного дня
+  useEffect(() => {
+    (async () => {
+      const todayKey = getDateKey(new Date());
+      const [index, todayEntry] = await Promise.all([
+        dbService.loadJournalDayIndex(),
+        dbService.loadJournalEntry(todayKey),
+      ]);
+      setDaysMeta(index);
+      if (todayEntry) {
+        setEntriesMap({ [todayKey]: todayEntry });
+        lruOrderRef.current = [todayKey];
+      }
       setIsLoaded(true);
-    });
+    })();
   }, []);
 
   const createDefaultDay = (date: Date): DayEntry => {
@@ -74,6 +95,32 @@ export function useJournal(lang: Lang, vaultConfig?: VaultConfig, onSaveStatusCh
         },
       ],
     };
+  };
+
+  // 9.1 — навігація по днях: повний завантажується лише день, куди зайшов користувач
+  const selectDate = (date: Date) => {
+    const key = getDateKey(date);
+    setSelectedDate(date);
+    if (entriesMapRef.current[key]) {
+      lruOrderRef.current = [...lruOrderRef.current.filter((k) => k !== key), key];
+      return;
+    }
+    dbService.loadJournalEntry(key).then((entry) => {
+      if (!entry) return; // порожній день — createDefaultDay справиться сам
+      setEntriesMap((prev) => {
+        if (prev[key]) return prev; // користувач уже почав друкувати — не перезаписуємо
+        const next = { ...prev, [key]: entry };
+        const order = [...lruOrderRef.current.filter((k) => k !== key), key];
+        while (order.length > MAX_CACHED_DAYS) {
+          const victimIdx = order.findIndex((k) => k !== key && k !== currentKeyRef.current);
+          if (victimIdx === -1) break;
+          const [victim] = order.splice(victimIdx, 1);
+          delete next[victim];
+        }
+        lruOrderRef.current = order;
+        return next;
+      });
+    });
   };
 
   const currentDayEntry = entriesMap[currentKey] || createDefaultDay(selectedDate);
@@ -199,8 +246,8 @@ export function useJournal(lang: Lang, vaultConfig?: VaultConfig, onSaveStatusCh
   const getDayMetadata = (date: Date): DayMetadata | undefined => {
     const key = getDateKey(date);
     const entry = entriesMap[key];
-    if (entry && entry.isModified) return entry.metadata;
-    return undefined;
+    if (entry) return entry.metadata;
+    return daysMeta[key];
   };
 
   return {
@@ -209,7 +256,7 @@ export function useJournal(lang: Lang, vaultConfig?: VaultConfig, onSaveStatusCh
     setActivePageIndex,
     currentPage,
     selectedDate,
-    setSelectedDate,
+    setSelectedDate: selectDate,
     todayFormatted: selectedDateFormatted,
     metadata,
     updateMetadata,

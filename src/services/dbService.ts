@@ -124,22 +124,40 @@ export const dbService = {
     }
   },
 
-  async loadJournalEntries(): Promise<Record<string, DayEntry>> {
+  // 9.1 — Легкий індекс усіх днів (без pages_json) для календаря/фільтрів
+  async loadJournalDayIndex(): Promise<Record<string, DayMetadata>> {
     try {
-      const rows = await invoke<[string, string, string, string][]>('db_load_journal_entries');
-      const map: Record<string, DayEntry> = {};
-      for (const [dateKey, pagesJson, metadataJson] of rows) {
-        map[dateKey] = {
-          pages: parsePages(pagesJson),
-          metadata: JSON.parse(metadataJson),
-          activePageIndex: 0,
-          isModified: true,
-        };
+      const rows = await invoke<[string, string][]>('db_load_journal_day_index');
+      const map: Record<string, DayMetadata> = {};
+      for (const [dateKey, metadataJson] of rows) {
+        try {
+          map[dateKey] = JSON.parse(metadataJson);
+        } catch {
+          /* битий рядок — пропускаємо, не лоимо старт */
+        }
       }
       return map;
     } catch (err) {
-      console.error('Помилка завантаження щоденника:', err);
+      console.error('Помилка завантаження індексу днів:', err);
       return {};
+    }
+  },
+
+  // 9.1 — Повний запис одного дня поKey (віконне завантаження при навігації)
+  async loadJournalEntry(dateKey: string): Promise<DayEntry | null> {
+    try {
+      const row = await invoke<[string, string] | null>('db_load_journal_entry', { dateKey });
+      if (!row) return null;
+      const [pagesJson, metadataJson] = row;
+      return {
+        pages: parsePages(pagesJson),
+        metadata: JSON.parse(metadataJson),
+        activePageIndex: 0,
+        isModified: true,
+      };
+    } catch (err) {
+      console.error('Помилка завантаження запису дня:', err);
+      return null;
     }
   },
 
