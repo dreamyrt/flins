@@ -303,6 +303,31 @@ export default function App() {
     return () => window.removeEventListener('click', handleGlobalClick);
   }, []);
 
+  // 9.9 — мікролаги скролу: на час жесту глушить hover-transition лише всередині
+  // активного скролера (ефект локальний, знімається через 150 мс після зупинки)
+  useEffect(() => {
+    let freezeTimer: number | undefined;
+    const frozen = new Set<HTMLElement>();
+    const unfreezeAll = () => {
+      frozen.forEach((el) => el.classList.remove('is-scrolling'));
+      frozen.clear();
+    };
+    const handleScroll = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement)) return;
+      el.classList.add('is-scrolling');
+      frozen.add(el);
+      if (freezeTimer !== undefined) window.clearTimeout(freezeTimer);
+      freezeTimer = window.setTimeout(unfreezeAll, 150);
+    };
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll, { capture: true });
+      if (freezeTimer !== undefined) window.clearTimeout(freezeTimer);
+      unfreezeAll();
+    };
+  }, []);
+
   const toggleTheme = () => {
     let next: ThemeMode = 'system';
     if (themeMode === 'system') next = 'light';
@@ -708,7 +733,7 @@ export default function App() {
             {/* Система аркушів */}
             <div className="flex items-center gap-1 min-w-0 max-w-[130px] sm:max-w-[200px] md:max-w-[280px] flex-shrink">
               <div
-                className="flex items-center gap-1 overflow-x-auto overflow-y-hidden py-0.5 px-0.5 no-scrollbar scroll-smooth"
+                className="flex items-center gap-1 overflow-x-auto overflow-y-hidden py-0.5 px-0.5 no-scrollbar"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 {currentPagesList.map((page, index) => {
@@ -855,14 +880,14 @@ export default function App() {
         {/* Робочий стіл */}
         <div
           ref={scrollContainerRef}
-          className="flex-1 p-5 pb-24 overflow-y-auto flex flex-col items-center scroll-smooth transition-all duration-300"
+          className="flex-1 p-5 pb-24 overflow-y-auto flex flex-col items-center"
         >
           <div
             style={{
               zoom: `${uiScale}%`,
               minHeight: '680px',
             }}
-            className={`w-full flex-shrink-0 bg-cozy-card dark:bg-night-card rounded-2xl p-6 sm:p-8 border border-cozy-border dark:border-night-border shadow-md transition-all duration-300 flex flex-col justify-between relative ${
+            className={`w-full flex-shrink-0 bg-cozy-card dark:bg-night-card rounded-2xl p-6 sm:p-8 border border-cozy-border dark:border-night-border shadow-md transition-[max-width] duration-300 flex flex-col justify-between relative ${
               isWide ? 'max-w-5xl' : 'max-w-3xl'
             } ${getPaperClass()}`}
           >

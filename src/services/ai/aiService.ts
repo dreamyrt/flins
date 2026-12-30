@@ -730,14 +730,19 @@ RULES:
       {
         onChunk: (chunk) => { output += chunk; },
         onComplete: (content, reasoning) => {
-          const raw = extractCleanResponseText(content || output, reasoning).replace(/^["'«»]|["'«»]$/g, '').trim();
+          const raw = extractCleanResponseText(content || output, reasoning)
+            .replace(/^["'«»]/, '')
+            .replace(/["'«»]$/, '')
+            .trim();
+          // Порожня відповідь = контракт «ШІ недоступний»: JournalHeader сам перемикає
+          // стандартні COZY_PROMPTS (раніше тут вічно повертався один і той самий фолбек)
           if (!raw || raw.length < 6 || raw.includes('{')) {
-            resolve(lang === 'uk' ? 'Яка маленька радість зігріла вас сьогодні?' : 'What small joy warmed your heart today?');
+            resolve('');
           } else {
             resolve(raw);
           }
         },
-        onError: () => resolve(lang === 'uk' ? 'Яка маленька радість зігріла вас сьогодні?' : 'What small joy warmed your heart today?'),
+        onError: () => resolve(''),
       },
       undefined,
       0.7,

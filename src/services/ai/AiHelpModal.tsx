@@ -38,7 +38,7 @@ export default function AiHelpModal({ isOpen, onClose, lang }: AiHelpModalProps)
   return (
     <div
       onClick={onClose}
-      className={`fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 select-none transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[3100] bg-black/50 flex items-center justify-center p-4 select-none transition-opacity duration-200 ${
         isAnimated ? 'opacity-100' : 'opacity-0'
       }`}
     >

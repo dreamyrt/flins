@@ -197,7 +197,7 @@ export default function ExportModal({
   return (
     <div
       onClick={handleStartClose}
-      className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 select-none ${
+      className={`fixed inset-0 z-[3100] bg-black/40 flex items-center justify-center p-4 select-none ${
         isClosing ? 'anim-modal-backdrop-out' : 'anim-modal-backdrop-in'
       }`}
     >

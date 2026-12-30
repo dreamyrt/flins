@@ -38,11 +38,20 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
 }
 
+/* 9.9 — мікролаги скролу (WKWebView): коли вміст ковзає під нерухомим курсором,
+   кожен :hover-перемикання запускає transition-переходи — шторм на головному потоці.
+   Клас «is-scrolling» ставиться на активний скролер (App.tsx) на час жесту. */
+.is-scrolling,
+.is-scrolling *,
+.is-scrolling *::before,
+.is-scrolling *::after {
+  transition: none !important;
+}
+
 /* Японський скотч Washi Tape */
 .washi-tape {
   background: rgba(200, 125, 85, 0.22);
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-  backdrop-filter: blur(2px);
 }
 .dark .washi-tape {
   background: rgba(167, 139, 250, 0.22);

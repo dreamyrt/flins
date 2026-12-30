@@ -318,13 +318,13 @@ export default function SettingsModal({
   return (
     <div
       onClick={onClose}
-      className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 select-none transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[3100] bg-black/40 flex items-center justify-center p-4 select-none transition-opacity duration-200 ${
         isAnimated ? 'opacity-100' : 'opacity-0'
       }`}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-[530px] bg-cozy-surface dark:bg-night-surface border border-cozy-border dark:border-night-border rounded-2xl p-6 shadow-xl max-h-[90vh] overflow-y-auto space-y-4 transition-all duration-200 transform ${
+        className={`w-full max-w-[530px] bg-cozy-surface dark:bg-night-surface border border-cozy-border dark:border-night-border rounded-2xl p-6 shadow-xl max-h-[90vh] overflow-y-auto overscroll-contain space-y-4 transition-[transform,opacity] duration-200 transform ${
           isAnimated ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
         }`}
       >

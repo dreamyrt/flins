@@ -39,7 +39,7 @@ export default function ConfirmModal({
   return (
     <div
       onClick={onClose} // Закриття при кліку на фон поза вікном
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 select-none animate-fadeIn"
+      className="fixed inset-0 z-[3100] bg-black/40 flex items-center justify-center p-4 select-none animate-fadeIn"
     >
       <div
         onClick={(e) => e.stopPropagation()} // Запобігаємо закриттю при кліку всередині картки
